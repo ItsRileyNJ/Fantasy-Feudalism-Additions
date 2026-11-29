@@ -25,6 +25,7 @@ public enum TrophyKind {
         appendEffectTooltip(lines);
         lines.add(Component.empty());
         lines.add(Component.translatable("tooltip.fantasy_feudalism_additions.trophy.attune").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Component.translatable("tooltip.fantasy_feudalism_additions.trophy.unattune").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Component.translatable("tooltip.fantasy_feudalism_additions.trophy.limit").withStyle(ChatFormatting.GOLD));
         lines.add(Component.translatable("tooltip.fantasy_feudalism_additions.trophy.replacement").withStyle(ChatFormatting.GOLD));
     }

@@ -34,6 +34,7 @@ lang['item.'+MOD+'.extended_animal_allegiance_potion']='Potion of Animal Allegia
 lang['effect.'+MOD+'.animal_allegiance']='Animal Allegiance'
 lang['enchantment.'+MOD+'.sigil']='Sigil'
 lang['message.'+MOD+'.attuned']='Attuned to %s'
+lang['message.'+MOD+'.unattuned']='Trophy attunement cleared.'
 for name,texture in [('kelp_oil','honey_bottle'),('saddlebag_half','leather')]:item(name,'minecraft:item/'+texture)
 model('item/vial_of_milk', {'parent':'minecraft:item/potion','textures':{'layer0':MOD+':item/vial_of_milk_fill'}})
 mod('recipe/glow_oil.json',{'type':'minecraft:crafting_shapeless','category':'misc','ingredients':[{'item':'minecraft:glow_ink_sac'},{'item':'minecraft:kelp'},{'item':'minecraft:glass_bottle'}],'result':{'id':MOD+':glow_oil','count':1}})
@@ -129,7 +130,7 @@ import re
 source=(ROOT.parents[2]/'src/main/java/com/fantasyfeudalism/additions/trophy/TrophyKind.java').read_text()
 lang=json.loads((ROOT/f'assets/{MOD}/lang/en_us.json').read_text())
 base='tooltip.'+MOD+'.trophy.'
-lang.update({base+'bonus':'While attuned:',base+'drawback':'Drawback:',base+'attune':'Right-click a trophy you own to change your attunement.',base+'limit':'You can place one trophy of each type and attune to one at a time.',base+'replacement':'Breaking a trophy frees its slot. Broken trophies drop nothing.'})
+lang.update({base+'bonus':'While attuned:',base+'drawback':'Drawback:',base+'attune':'Right-click a trophy you own to change your attunement.',base+'unattune':'Sneak-right-click your active trophy to unattune.',base+'limit':'You can place one trophy of each type and attune to one at a time.',base+'replacement':'Breaking a trophy frees its slot. Broken trophies drop nothing.'})
 for kind,benefits,drawbacks in re.findall(r'([A-Z_]+)\(new String\[\]\{([^}]+)\},new String\[\]\{([^}]+)\}\)',source):
  for category,values in [('benefit',benefits),('drawback',drawbacks)]:
   for index,line in enumerate(re.findall(r'"([^"\n]+)"',values)):lang[base+kind.lower()+'.'+category+'.'+str(index)]=line

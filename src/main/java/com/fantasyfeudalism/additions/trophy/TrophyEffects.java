@@ -83,6 +83,11 @@ public final class TrophyEffects {
         if(active(player)!=TrophyKind.ENDER_DRAGON){var owned=OWN_VISION.remove(player);if(owned!=null&&player.getEffect(MobEffects.NIGHT_VISION)==owned&&owned.getDuration()<=240)player.removeEffect(MobEffects.NIGHT_VISION);}
         if(active(player)!=TrophyKind.PIGLIN&&player.getAttribute(Attributes.ARMOR)!=null)player.getAttribute(Attributes.ARMOR).removeModifier(GOLD_ARMOR);
     }
+    static void clearAttunementEffects(Player player) {
+        player.setData(com.fantasyfeudalism.additions.content.ModAttachments.TROPHY, -1);
+        player.getPersistentData().remove("fantasy_feudalism_trophy");
+        changed(player);
+    }
     public static void resistance(LivingDamageEvent.Pre event){if(event.getEntity() instanceof Player player&&active(player)==TrophyKind.ZOMBIE&&!event.getSource().is(DamageTypeTags.BYPASSES_RESISTANCE))event.setNewDamage(event.getNewDamage()*0.8f);}
     public static void phantoms(PlayerSpawnPhantomsEvent event){
         if(active(event.getEntity())!=TrophyKind.ENDER_DRAGON||!(event.getEntity().level() instanceof net.minecraft.server.level.ServerLevel level))return;

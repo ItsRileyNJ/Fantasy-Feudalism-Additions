@@ -19,8 +19,10 @@ import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.phys.*;
 import net.neoforged.neoforge.gametest.*;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.*;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
 @GameTestHolder(FeudalAdditions.ID)
 @PrefixGameTestTemplate(false)
@@ -90,6 +92,47 @@ public final class TrophyTests {
         h.assertTrue(owner.hasEffect(TrophyAttunement.EFFECTS.get(TrophyKind.CREEPER)),"Inactive trophy destruction preserves the current indicator");
         h.getLevel().removeBlock(first,false);
         h.assertTrue(TrophyAttunement.EFFECTS.values().stream().noneMatch(owner::hasEffect),"Destroying the active trophy removes its indicator immediately");h.succeed();
+    }
+    @GameTest(template="empty")
+    public static void sneak_right_click_clears_only_the_owners_active_trophy(GameTestHelper h){
+        var owner=player(h);
+        var stranger=player(h);
+        var pos=h.absolutePos(new BlockPos(2,2,2));
+        var kind=TrophyKind.ENDER_DRAGON;
+        var block=Trophies.BLOCKS.get(kind).get();
+        h.getLevel().setBlockAndUpdate(pos,block.defaultBlockState());
+        block.setPlacedBy(h.getLevel(),pos,block.defaultBlockState(),owner,new ItemStack(block));
+        var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
+        h.getLevel().getBlockState(pos).useWithoutItem(h.getLevel(),owner,hit);
+        owner.tickCount=20;
+        TrophyEffects.tick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(owner));
+        h.assertTrue(owner.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION),"Active trophy grants night vision");
+
+        stranger.setShiftKeyDown(true);
+        var strangerClick=new PlayerInteractEvent.RightClickBlock(stranger,InteractionHand.MAIN_HAND,pos,hit);
+        NeoForge.EVENT_BUS.post(strangerClick);
+        h.assertFalse(strangerClick.isCanceled(),"An outsider's interaction is not consumed");
+        h.assertTrue(TrophyEffects.active(owner)==kind,"An outsider cannot clear the owner's attunement");
+
+        owner.setShiftKeyDown(true);
+        owner.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.STONE));
+        var ownerClick=new PlayerInteractEvent.RightClickBlock(owner,InteractionHand.MAIN_HAND,pos,hit);
+        NeoForge.EVENT_BUS.post(ownerClick);
+        h.assertTrue(ownerClick.isCanceled(),"The trophy consumes sneak-right-click while holding a block");
+        h.assertTrue(TrophyEffects.active(owner)==null,"Attunement clears immediately");
+        h.assertFalse(owner.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION),"The trophy's passive night vision clears immediately");
+        h.assertFalse(owner.hasEffect(TrophyAttunement.EFFECTS.get(kind)),"The trophy indicator clears immediately");
+        h.assertTrue(owner.getData(ModAttachments.TROPHY)==-1,"The synchronized selection clears");
+        h.assertFalse(owner.getPersistentData().contains("fantasy_feudalism_trophy"),"The persistent selection clears");
+        h.assertTrue(h.getLevel().getBlockState(pos).is(block),"The trophy stays placed");
+        h.assertTrue(TrophyLedger.get(h.getLevel()).hasPlaced(owner.getUUID(),kind),"The trophy keeps its placement slot");
+
+        h.getLevel().getBlockState(pos).useWithoutItem(h.getLevel(),owner,hit);
+        h.assertTrue(TrophyEffects.active(owner)==null,"Sneak-right-click does not reattune");
+        owner.setShiftKeyDown(false);
+        h.getLevel().getBlockState(pos).useWithoutItem(h.getLevel(),owner,hit);
+        h.assertTrue(TrophyEffects.active(owner)==kind,"Normal right-click can reattune to the same trophy");
+        h.succeed();
     }
     @GameTest(template="empty")
     public static void switching_trophies_clears_previous_night_vision(GameTestHelper h){

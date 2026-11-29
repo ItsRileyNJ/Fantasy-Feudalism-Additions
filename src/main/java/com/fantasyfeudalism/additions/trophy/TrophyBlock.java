@@ -2,6 +2,8 @@ package com.fantasyfeudalism.additions.trophy;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -11,6 +13,7 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 public final class TrophyBlock extends BaseEntityBlock {
     public static final MapCodec<TrophyBlock> CODEC = simpleCodec(properties -> new TrophyBlock(TrophyKind.ZOMBIE, properties));
@@ -38,15 +41,36 @@ public final class TrophyBlock extends BaseEntityBlock {
             TrophyLedger.get((net.minecraft.server.level.ServerLevel) level).recordAdditionalPlacement(player.getUUID(), kind);
         }
     }
+    // Sneaking with an item can bypass the normal block interaction.
+    public static void sneakInteract(PlayerInteractEvent.RightClickBlock event) {
+        var player = event.getEntity();
+        var level = event.getLevel();
+        var pos = event.getPos();
+        if (!player.isShiftKeyDown() || player.isSpectator() || !level.mayInteract(player, pos)
+            || !(level.getBlockState(pos).getBlock() instanceof TrophyBlock block)) return;
+
+        if (level instanceof ServerLevel server) {
+            if (!(level.getBlockEntity(pos) instanceof TrophyEntity trophy) || !player.getUUID().equals(trophy.owner)) return;
+            var ledger = TrophyLedger.get(server);
+            if (ledger.active(player.getUUID()) != block.kind) return;
+            ledger.clear(player.getUUID());
+            TrophyEffects.clearAttunementEffects(player);
+            player.displayClientMessage(Component.translatable("message.fantasy_feudalism_additions.unattuned"), true);
+        } else if (!player.hasEffect(TrophyAttunement.EFFECTS.get(block.kind))) {
+            return;
+        }
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
+    }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (level.getBlockEntity(pos) instanceof TrophyEntity trophy && player.getUUID().equals(trophy.owner)) {
+        if (!player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof TrophyEntity trophy && player.getUUID().equals(trophy.owner)) {
             useWithoutItem(state, level, pos, player, hit);
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (level.getBlockEntity(pos) instanceof TrophyEntity trophy && player.getUUID().equals(trophy.owner)) {
+        if (!player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof TrophyEntity trophy && player.getUUID().equals(trophy.owner)) {
             if (!level.isClientSide) {
                 TrophyLedger.get((net.minecraft.server.level.ServerLevel) level).attune(player.getUUID(), kind);
                 TrophyEffects.changed(player);
@@ -62,7 +86,7 @@ public final class TrophyBlock extends BaseEntityBlock {
         if(!state.is(next.getBlock())&&level instanceof net.minecraft.server.level.ServerLevel server&&level.getBlockEntity(pos) instanceof TrophyEntity trophy&&trophy.owner!=null){
             var ledger=TrophyLedger.get(server);
             ledger.releasePlacement(trophy.owner,kind);
-            if(!ledger.hasPlaced(trophy.owner,kind)&&ledger.active(trophy.owner)==kind){ledger.clear(trophy.owner);var owner=server.getServer().getPlayerList().getPlayer(trophy.owner);if(owner!=null){TrophyEffects.changed(owner);owner.setData(com.fantasyfeudalism.additions.content.ModAttachments.TROPHY,-1);owner.getPersistentData().remove("fantasy_feudalism_trophy");}}
+            if(!ledger.hasPlaced(trophy.owner,kind)&&ledger.active(trophy.owner)==kind){ledger.clear(trophy.owner);var owner=server.getServer().getPlayerList().getPlayer(trophy.owner);if(owner!=null)TrophyEffects.clearAttunementEffects(owner);}
         }
         super.onRemove(state,level,pos,next,moving);
     }

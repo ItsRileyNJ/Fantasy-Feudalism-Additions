@@ -65,6 +65,7 @@ public final class FeudalAdditions {
         NeoForge.EVENT_BUS.addListener(com.fantasyfeudalism.additions.mount.MountEquipment::tick);
         NeoForge.EVENT_BUS.addListener(com.fantasyfeudalism.additions.mount.MountEquipment::join);
         com.fantasyfeudalism.additions.trophy.Trophies.init();
+        NeoForge.EVENT_BUS.addListener(com.fantasyfeudalism.additions.trophy.TrophyBlock::sneakInteract);
         com.fantasyfeudalism.additions.trophy.TrophyAttunement.REGISTRY.register(bus);
         com.fantasyfeudalism.additions.trophy.TrophyParticles.REGISTRY.register(bus);
         com.fantasyfeudalism.additions.lighting.TorchRefreshRecipe.init();
