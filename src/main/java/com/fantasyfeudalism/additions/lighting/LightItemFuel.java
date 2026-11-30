@@ -44,6 +44,10 @@ public final class LightItemFuel {
             if(tag.isEmpty())stack.remove(DataComponents.CUSTOM_DATA);else stack.set(DataComponents.CUSTOM_DATA,CustomData.of(tag));
         }else if(tag.isEmpty()&&stack.has(DataComponents.CUSTOM_DATA))stack.remove(DataComponents.CUSTOM_DATA);
     }
+    public static void toggle(ItemStack stack) {
+        int stage = stage(stack);
+        setStage(stack, stage == 0 && !LightFuel.enabled() ? 3 : stage, !lit(stack));
+    }
     public static void normalize(ItemStack stack){if(state(stack)!=null&&stack.has(DataComponents.CUSTOM_DATA))setStage(stack,stage(stack),lit(stack));}
     public static void set(ItemStack stack,long remaining,boolean on){var state=state(stack);if(state!=null)setStage(stack,stageFor(remaining,LightFuel.capacity(state)),on);}
     public static boolean sameHeldLight(ItemStack before,ItemStack after){
@@ -90,6 +94,10 @@ public final class LightItemFuel {
         if(holder.level().isClientSide||holder.level().getGameTime()%20!=0)return;
         normalize(stack);var state=state(stack);
         if(state==null||WeatherLighting.soul(state)||!lit(stack))return;
+        if (!LightFuel.enabled()) {
+            if (weatherExtinguishes(holder, state)) setStage(stack, stage(stack), false);
+            return;
+        }
         var root=holder.getPersistentData();var progress=root.getCompound("ff_light_progress");var key=channel(stack,holder);var entry=progress.getCompound(key);
         int stage=stage(stack);String item=net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
         if(!item.equals(entry.getString("Item"))||entry.getInt("Stage")!=stage){entry=new CompoundTag();entry.putString("Item",item);entry.putInt("Stage",stage);}
@@ -97,14 +105,17 @@ public final class LightItemFuel {
         if(entry.contains("Last")&&entry.getLong("Last")==now&&entry.getString("Dimension").equals(dimension))return;
         long capacity=LightFuel.capacity(state);
         long fuel=Math.max(0,boundary(capacity,stage)-entry.getLong("Elapsed")-20);
-        int next=stageFor(fuel,capacity);boolean on=fuel>0;
-        if(now%WeatherLighting.interval()==0){
-            var weatherState=state.setValue(BlockStateProperties.LIT,true).setValue(BlockStateProperties.WATERLOGGED,holder.isInWater());
-            if(holder.getRandom().nextDouble()<WeatherLighting.chance(weatherState,holder.level().isRainingAt(holder.blockPosition()),holder.level().isThundering()))on=false;
-        }
+        int next=stageFor(fuel,capacity);boolean on=!weatherExtinguishes(holder, state) && fuel>0;
         if(next!=stage||on!=lit(stack))setStage(stack,next,on);
         entry.putInt("Stage",next);entry.putLong("Elapsed",boundary(capacity,next)-fuel);entry.putLong("Last",now);entry.putString("Dimension",dimension);
         progress.put(key,entry);root.put("ff_light_progress",progress);
+    }
+    private static boolean weatherExtinguishes(Entity holder, BlockState state) {
+        var level = holder.level();
+        if (level.getGameTime() % WeatherLighting.interval() != 0) return false;
+        var weatherState = state.setValue(BlockStateProperties.LIT, true)
+            .setValue(BlockStateProperties.WATERLOGGED, holder.isInWater());
+        return holder.getRandom().nextDouble() < WeatherLighting.chance(weatherState, level.isRainingAt(holder.blockPosition()), level.isThundering());
     }
     public static void containerOpened(net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Open event){
         if(event.getEntity().level().isClientSide)return;

@@ -14,8 +14,8 @@ public final class LightFuelTooltip {
         if(GlowOil.fueled(stack))event.getToolTip().add(Component.translatable("tooltip.fantasy_feudalism_additions.glow_fueled").withStyle(ChatFormatting.YELLOW));
         var state=LightItemFuel.state(stack);if(state==null)return;
         if(WeatherLighting.soul(state))event.getToolTip().add(Component.translatable("tooltip.fantasy_feudalism_additions.fuel.unlimited").withStyle(ChatFormatting.AQUA));
-        else if(LightItemFuel.stage(stack)==0)event.getToolTip().add(Component.translatable("tooltip.fantasy_feudalism_additions.fuel.empty").withStyle(ChatFormatting.RED));
-        else event.getToolTip().add(Component.translatable("tooltip.fantasy_feudalism_additions.fuel.stage",LightItemFuel.stage(stack)).withStyle(ChatFormatting.GRAY));
+        else if(LightFuel.enabled() && LightItemFuel.stage(stack)==0)event.getToolTip().add(Component.translatable("tooltip.fantasy_feudalism_additions.fuel.empty").withStyle(ChatFormatting.RED));
+        else if (LightFuel.enabled()) event.getToolTip().add(Component.translatable("tooltip.fantasy_feudalism_additions.fuel.stage",LightItemFuel.stage(stack)).withStyle(ChatFormatting.GRAY));
         if(!LightItemFuel.lit(stack))event.getToolTip().add(Component.translatable("tooltip.fantasy_feudalism_additions.fuel.unlit").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

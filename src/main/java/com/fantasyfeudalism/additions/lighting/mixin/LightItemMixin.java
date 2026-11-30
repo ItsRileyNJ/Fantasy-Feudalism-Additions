@@ -21,7 +21,7 @@ abstract class LightItemMixin {
     @Inject(method="use",at=@At("HEAD"),cancellable=true)
     private void feudalAdditions$toggle(Level level,Player player,InteractionHand hand,CallbackInfoReturnable<InteractionResultHolder<ItemStack>> result){
         var item=player.getItemInHand(hand);if(!player.isShiftKeyDown()||(!item.is(Items.LANTERN)&&!item.is(Items.SOUL_LANTERN)))return;
-        if(!level.isClientSide)LightItemFuel.setStage(item,LightItemFuel.stage(item),!LightItemFuel.lit(item));
+        if(!level.isClientSide)LightItemFuel.toggle(item);
         result.setReturnValue(InteractionResultHolder.sidedSuccess(item,level.isClientSide));
     }
     @Inject(method="overrideOtherStackedOnMe",at=@At("HEAD"),cancellable=true)

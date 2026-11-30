@@ -72,7 +72,7 @@ public final class CompatibleLights {
     }
 
     public static boolean blocksNativeIgnition(ServerLevel level, BlockPos pos, BlockState state) {
-        return isPedestal(kind(state)) && LightFuel.remaining(level, pos) == 0;
+        return LightFuel.enabled() && isPedestal(kind(state)) && LightFuel.remaining(level, pos) == 0;
     }
 
     static boolean isLit(BlockGetter level, BlockPos pos, BlockState state, Kind kind) {
@@ -139,6 +139,7 @@ public final class CompatibleLights {
     }
 
     static void interact(PlayerInteractEvent.RightClickBlock event, BlockState state, Kind kind) {
+        if (isPedestal(kind) && !LightFuel.enabled()) return;
         var level = event.getLevel();
         var pos = event.getPos();
         var player = event.getEntity();
@@ -160,7 +161,8 @@ public final class CompatibleLights {
         if (level instanceof ServerLevel server) {
             if (toggle) {
                 if (lit) extinguish(server, pos, state, kind);
-                else if (LightFuel.remaining(server, pos) > 0) light(server, pos, state, kind);
+                else if ((!LightFuel.enabled() || LightFuel.remaining(server, pos) > 0) && light(server, pos, state, kind)
+                    && LightFuel.remaining(server, pos) == 0) LightFuel.refill(server, pos);
             } else if (lit || light(server, pos, state, kind)) {
                 LightFuel.refill(server, pos);
                 if (kind == Kind.LANTERN) {

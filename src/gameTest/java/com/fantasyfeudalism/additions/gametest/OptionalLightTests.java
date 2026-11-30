@@ -4,6 +4,7 @@ import com.fantasyfeudalism.additions.FeudalAdditions;
 import com.fantasyfeudalism.additions.content.Content;
 import com.fantasyfeudalism.additions.lighting.LightFuel;
 import com.fantasyfeudalism.additions.lighting.LightInteractions;
+import com.fantasyfeudalism.additions.lighting.LightItemFuel;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -22,6 +23,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -136,6 +138,33 @@ public final class OptionalLightTests {
                 if (i >= 2) helper.assertTrue(event.getEntity().getMainHandItem().getDamageValue() == 1, "Relighting an AlTorch costs one durability");
             }
             helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void burnout_config_pauses_fuel_and_allows_empty_lanterns_to_be_toggled(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        support(helper, pos);
+        var lantern = Blocks.LANTERN.defaultBlockState();
+        level.setBlockAndUpdate(pos, lantern);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(level.getGameTime() % 20 == 0, "Wait for the fuel tick");
+            boolean original = LightFuel.BURNOUT_ENABLED.get();
+            LightFuel.BURNOUT_ENABLED.set(false);
+            try {
+                LightFuel.setRemaining(level, pos, 20);
+                LightFuel.tick(new LevelTickEvent.Post(() -> true, level));
+                helper.assertTrue(LightFuel.remaining(level, pos) == 20 && level.getBlockState(pos).getLightEmission() > 0,
+                    "Disabled burnout pauses a placed light's countdown");
+
+                var emptyLantern = new ItemStack(Items.LANTERN);
+                LightItemFuel.setStage(emptyLantern, 0, false);
+                LightItemFuel.toggle(emptyLantern);
+                helper.assertTrue(LightItemFuel.lit(emptyLantern), "An empty lantern can switch on without fuel");
+            } finally {
+                LightFuel.BURNOUT_ENABLED.set(original);
+            }
         });
     }
 

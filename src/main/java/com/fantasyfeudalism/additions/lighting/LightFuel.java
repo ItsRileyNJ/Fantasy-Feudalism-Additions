@@ -13,9 +13,12 @@ import net.minecraft.world.level.block.Blocks;
 
 public final class LightFuel extends SavedData {
     public static final ModConfigSpec SPEC;
+    public static final ModConfigSpec.BooleanValue BURNOUT_ENABLED;
     public static final ModConfigSpec.DoubleValue TORCH_DAYS, LANTERN_DAYS;
     static {
         var b = new ModConfigSpec.Builder();
+        BURNOUT_ENABLED = b.comment("Enable fuel countdowns and fuel requirements for supported lights. Weather extinguishing is configured separately.")
+            .define("burnoutEnabled", true);
         TORCH_DAYS = b.defineInRange("torchDays", 7.0, 0.001, 36500.0);
         LANTERN_DAYS = b.defineInRange("lanternDays", 15.0, 0.001, 36500.0);
         SPEC = b.build();
@@ -47,6 +50,9 @@ public final class LightFuel extends SavedData {
         var entries = new ListTag();
         lights.forEach((pos, entry) -> { var value = new CompoundTag(); value.putLong("Pos", pos.asLong()); value.putLong("Fuel", entry.remaining); value.putBoolean("Soul", entry.soul); entries.add(value); });
         tag.put("Lights", entries); return tag;
+    }
+    public static boolean enabled() {
+        return !SPEC.isLoaded() || BURNOUT_ENABLED.get();
     }
     public static long capacity(BlockState state) {
         var compatible = CompatibleLights.kind(state);
@@ -80,19 +86,20 @@ public final class LightFuel extends SavedData {
     public static void debugEdit(ServerLevel level,BlockPos pos,BlockState before){
         var after=level.getBlockState(pos);
         if(!before.is(Blocks.LANTERN)||!after.is(Blocks.LANTERN)||before.getValue(BlockStateProperties.LIT)==after.getValue(BlockStateProperties.LIT))return;
-        if(!after.getValue(BlockStateProperties.LIT))setRemaining(level,pos,0);
+        if(!after.getValue(BlockStateProperties.LIT) && enabled())setRemaining(level,pos,0);
         else if(remaining(level,pos)==0)refill(level,pos);
     }
     public static void tick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level) || level.getGameTime() % 20 != 0) return;
         var data = get(level); boolean changed = false;
+        boolean burnout = enabled();
         for (var entry : java.util.List.copyOf(data.lights.entrySet())) {
             var pos = entry.getKey();
             if (!level.hasChunkAt(pos)) continue;
             var state = level.getBlockState(pos);
             var compatible = CompatibleLights.kind(state);
             if (compatible == null && !WeatherLighting.supported(state.getBlock())) { data.forget(pos); changed = true; continue; }
-            if (entry.getValue().soul || !CompatibleLights.isLit(level, pos, state, compatible)) continue;
+            if (!burnout || entry.getValue().soul || !CompatibleLights.isLit(level, pos, state, compatible)) continue;
             entry.getValue().remaining = Math.max(0, entry.getValue().remaining - 20); changed = true;
             if (entry.getValue().remaining == 0) CompatibleLights.extinguish(level, pos, state, compatible);
         }

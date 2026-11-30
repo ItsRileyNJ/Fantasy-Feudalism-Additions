@@ -37,7 +37,15 @@ public final class LightInteractions {
                 } else if (relight) {
                     LightFuel.refill(server, pos);
                     level.setBlockAndUpdate(pos, state.setValue(BlockStateProperties.LIT, true));
-                } else if (WeatherLighting.soul(state) || LightFuel.remaining(server, pos) > 0) level.setBlockAndUpdate(pos, state.cycle(BlockStateProperties.LIT));
+                } else {
+                    long remaining = LightFuel.remaining(server, pos);
+                    if (!LightFuel.enabled() && !state.getValue(BlockStateProperties.LIT) && remaining == 0) {
+                        LightFuel.refill(server, pos);
+                    }
+                    if (!LightFuel.enabled() || WeatherLighting.soul(state) || remaining > 0) {
+                        level.setBlockAndUpdate(pos, state.cycle(BlockStateProperties.LIT));
+                    }
+                }
                 if (relight && !player.getAbilities().instabuild)
                     event.getItemStack().hurtAndBreak(1, player, LivingEntity.getSlotForHand(event.getHand()));
             }

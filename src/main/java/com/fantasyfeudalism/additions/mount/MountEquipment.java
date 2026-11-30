@@ -73,7 +73,7 @@ public final class MountEquipment {
     public static void damage(LivingIncomingDamageEvent event){if(event.getEntity() instanceof AbstractHorse horse&&supported(horse)&&event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FALL)&&item(horse,2).getItem() instanceof Horseshoe shoe)event.setAmount((float)(event.getAmount()*(1-shoe.fall*shoeBonusScale(horse))));}
     public static long remaining(ItemStack lantern){return LightItemFuel.remaining(lantern);}
     public static boolean lit(ItemStack lantern){return LightItemFuel.lit(lantern);}
-    public static void toggle(ItemStack lantern){LightItemFuel.setStage(lantern,LightItemFuel.stage(lantern),!lit(lantern));}
+    public static void toggle(ItemStack lantern){LightItemFuel.toggle(lantern);}
     public static void refill(ItemStack lantern){refill(lantern,false);}
     public static void refill(ItemStack lantern,boolean glow){boolean wasEmpty=remaining(lantern)==0;LightItemFuel.setStage(lantern,3,wasEmpty||lit(lantern));GlowOil.set(lantern,glow);}
     public static void tick(EntityTickEvent.Post event){
