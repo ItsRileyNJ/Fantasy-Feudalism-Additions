@@ -32,25 +32,47 @@ public final class WeatherLighting {
         return state.is(Blocks.SOUL_TORCH) || state.is(Blocks.SOUL_WALL_TORCH) || state.is(Blocks.SOUL_LANTERN);
     }
     public static boolean torch(BlockState state) { return state.is(Blocks.TORCH) || state.is(Blocks.WALL_TORCH); }
+    public static boolean weatherAffected(BlockState state) {
+        return weatherAffected(state, CompatibleLights.kind(state));
+    }
+    private static boolean weatherAffected(BlockState state, CompatibleLights.Kind kind) {
+        if (supported(state.getBlock())) return !soul(state);
+        return kind == CompatibleLights.Kind.LANTERN
+            || kind == CompatibleLights.Kind.STANDING_TORCH
+            || kind == CompatibleLights.Kind.AL_TORCH;
+    }
     public static int interval() { return SPEC.isLoaded() ? INTERVAL.get() : 200; }
     private static double configured(ModConfigSpec.DoubleValue value, double fallback) {
         return SPEC.isLoaded() ? value.get() : fallback;
     }
     public static double chance(BlockState state, boolean rainingAtLight, boolean thunderstorm) {
-        if (!supported(state.getBlock()) || soul(state) || !state.getValue(BlockStateProperties.LIT)) return 0;
+        return chance(state, CompatibleLights.kind(state), rainingAtLight, thunderstorm);
+    }
+    private static double chance(BlockState state, CompatibleLights.Kind kind, boolean rainingAtLight, boolean thunderstorm) {
+        if (!weatherAffected(state, kind) || CompatibleLights.unlit(state)) return 0;
         if (torch(state) && state.getValue(BlockStateProperties.WATERLOGGED)) return configured(TORCH_WATER, 1);
         if (!rainingAtLight) return 0;
-        if (torch(state)) return thunderstorm ? configured(TORCH_STORM, 0.25) : configured(TORCH_RAIN, 0.10);
+        if (torch(state) || kind == CompatibleLights.Kind.AL_TORCH) {
+            return thunderstorm ? configured(TORCH_STORM, 0.25) : configured(TORCH_RAIN, 0.10);
+        }
         return thunderstorm ? configured(LANTERN_STORM, 0.05) : 0;
     }
     public static void check(ServerLevel level, BlockPos pos, double roll) {
         BlockState state = level.getBlockState(pos);
-        if (supported(state.getBlock()) && roll < chance(state, level.isRainingAt(pos), level.isThundering())) {
-            level.setBlockAndUpdate(pos, state.setValue(BlockStateProperties.LIT, false));
+        var kind = CompatibleLights.kind(state);
+        if (!weatherAffected(state, kind) || !CompatibleLights.isLit(level, pos, state, kind)) return;
+        var flamePos = kind == CompatibleLights.Kind.STANDING_TORCH ? pos.above() : pos;
+        if (roll < chance(state, kind, level.isRainingAt(flamePos), level.isThundering())) {
+            CompatibleLights.extinguish(level, pos, state, kind);
         }
     }
     public static void schedule(ServerLevel level, BlockPos pos, BlockState state) {
-        if (supported(state.getBlock()) && !soul(state)) level.scheduleTick(pos, state.getBlock(), interval());
+        if (weatherAffected(state)) level.scheduleTick(pos, state.getBlock(), interval());
+    }
+    public static void placed(ServerLevel level, BlockPos pos, BlockState state, BlockState oldState) {
+        LightFuel.placed(level, pos, state, oldState);
+        CompatibleLights.discoverFireBase(level, pos, state);
+        schedule(level, pos, state);
     }
     public static void chunkLoaded(ChunkEvent.Load event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;

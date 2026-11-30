@@ -5,6 +5,7 @@ import com.fantasyfeudalism.additions.content.Content;
 import com.fantasyfeudalism.additions.lighting.LightFuel;
 import com.fantasyfeudalism.additions.lighting.LightInteractions;
 import com.fantasyfeudalism.additions.lighting.LightItemFuel;
+import com.fantasyfeudalism.additions.lighting.WeatherLighting;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -66,6 +67,8 @@ public final class OptionalLightTests {
             helper.assertTrue(level.getBlockState(pos).getLightEmission(level, pos) > 0,
                 "Fueled lantern emits light: " + BuiltInRegistries.BLOCK.getKey(lights.get(i)));
             helper.assertTrue(LightFuel.remaining(level, pos) == LightFuel.capacity(Blocks.LANTERN.defaultBlockState()), "Lantern starts with a full fuel budget");
+            assertLanternWeather(helper, level.getBlockState(pos));
+            helper.assertTrue(level.getBlockTicks().hasScheduledTick(pos, lights.get(i)), "A modded lantern schedules its weather check");
             LightFuel.setRemaining(level, pos, 20);
             positions.add(pos);
         }
@@ -122,6 +125,20 @@ public final class OptionalLightTests {
                 helper.assertTrue(level.getBlockState(pos.above()).getLightEmission(level, pos.above()) > 0, "Fuel creates a native flame above the pedestal");
             }
             helper.assertTrue(LightFuel.remaining(level, pos) == expected, "Additional Lights gets the assigned duration");
+            var state = level.getBlockState(pos);
+            if (i == 0) {
+                helper.assertFalse(WeatherLighting.weatherAffected(state), "Fire pits have no storm extinguishing check");
+            } else if (i == 1) {
+                assertLanternWeather(helper, state);
+                helper.assertTrue(level.getBlockTicks().hasScheduledTick(pos, blocks.get(i)), "A standing torch schedules its weather check");
+            } else {
+                var torch = Blocks.TORCH.defaultBlockState();
+                helper.assertTrue(WeatherLighting.chance(state, true, true) == WeatherLighting.chance(torch, true, true)
+                    && WeatherLighting.chance(state, true, false) == WeatherLighting.chance(torch, true, false),
+                    "AlTorches have the same rain and storm chances as normal torches");
+                helper.assertTrue(WeatherLighting.chance(state, false, true) == 0, "Sheltered AlTorches stay lit in storms");
+                helper.assertTrue(level.getBlockTicks().hasScheduledTick(pos, blocks.get(i)), "A placed AlTorch schedules its weather check");
+            }
             LightFuel.setRemaining(level, pos, 20);
             positions.add(pos);
         }
@@ -166,6 +183,14 @@ public final class OptionalLightTests {
                 LightFuel.BURNOUT_ENABLED.set(original);
             }
         });
+    }
+
+    private static void assertLanternWeather(GameTestHelper helper, net.minecraft.world.level.block.state.BlockState state) {
+        var lantern = Blocks.LANTERN.defaultBlockState();
+        helper.assertTrue(WeatherLighting.chance(state, true, true) == WeatherLighting.chance(lantern, true, true),
+            "Exposed lights use the lantern thunderstorm chance");
+        helper.assertTrue(WeatherLighting.chance(state, true, false) == 0 && WeatherLighting.chance(state, false, true) == 0,
+            "Ordinary rain and sheltered thunderstorms do not extinguish lantern-style lights");
     }
 
     private static Block block(GameTestHelper helper, String id) {

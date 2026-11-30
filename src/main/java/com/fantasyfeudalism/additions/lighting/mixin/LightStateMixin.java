@@ -1,7 +1,6 @@
 package com.fantasyfeudalism.additions.lighting.mixin;
 
 import com.fantasyfeudalism.additions.lighting.CompatibleLights;
-import com.fantasyfeudalism.additions.lighting.LightFuel;
 import com.fantasyfeudalism.additions.lighting.WeatherLighting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -22,14 +21,13 @@ abstract class LightStateMixin {
     @Inject(method = "onPlace", at = @At("TAIL"))
     private void feudalAdditions$schedule(Level level, BlockPos pos, BlockState oldState, boolean moving, CallbackInfo ci) {
         if (level instanceof ServerLevel server) {
-            LightFuel.placed(server, pos, (BlockState)(Object)this, oldState);
-            WeatherLighting.schedule(server, pos, (BlockState)(Object)this);
+            WeatherLighting.placed(server, pos, (BlockState)(Object)this, oldState);
         }
     }
     @Inject(method = "tick", at = @At("TAIL"))
     private void feudalAdditions$weather(ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random, CallbackInfo ci) {
         BlockState state = (BlockState) (Object) this;
-        if (WeatherLighting.supported(state.getBlock())) {
+        if (WeatherLighting.weatherAffected(state)) {
             WeatherLighting.check(level, pos, random.nextDouble());
             WeatherLighting.schedule(level, pos, level.getBlockState(pos));
         }

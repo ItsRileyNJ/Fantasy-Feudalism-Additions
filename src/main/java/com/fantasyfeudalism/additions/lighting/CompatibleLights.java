@@ -86,11 +86,15 @@ public final class CompatibleLights {
     }
 
     static void discoverFireBase(ServerLevel level, BlockPos firePos, BlockState fire) {
+        if (!(fire.getBlock().getStateDefinition().getProperty("set") instanceof BooleanProperty)) return;
         var id = BuiltInRegistries.BLOCK.getKey(fire.getBlock());
         if (!id.getNamespace().equals(ADDITIONAL_LIGHTS) || !id.getPath().contains("fire_for_")) return;
         var basePos = firePos.below();
         var base = level.getBlockState(basePos);
-        if (matchesFire(fire, base)) LightFuel.discover(level, basePos, base);
+        if (matchesFire(fire, base)) {
+            LightFuel.discover(level, basePos, base);
+            WeatherLighting.schedule(level, basePos, base);
+        }
     }
 
     private static String pedestalKey(BlockState state) {
