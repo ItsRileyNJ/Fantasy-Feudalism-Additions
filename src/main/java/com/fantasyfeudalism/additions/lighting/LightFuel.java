@@ -49,14 +49,19 @@ public final class LightFuel extends SavedData {
         tag.put("Lights", entries); return tag;
     }
     public static long capacity(BlockState state) {
-        boolean torch = WeatherLighting.torch(state);
+        var compatible = CompatibleLights.kind(state);
+        if (compatible == CompatibleLights.Kind.FIRE_PIT) return 38L * 24000;
+        boolean torch = WeatherLighting.torch(state) || compatible == CompatibleLights.Kind.AL_TORCH;
         return Math.round(24000 * (SPEC.isLoaded() ? (torch ? TORCH_DAYS.get() : LANTERN_DAYS.get()) : (torch ? 7.0 : 15.0)));
     }
     public static void placed(ServerLevel level, BlockPos pos, BlockState state, BlockState old) {
-        if (!WeatherLighting.supported(state.getBlock())) return;
+        boolean vanilla = WeatherLighting.supported(state.getBlock());
+        var kind = vanilla ? null : CompatibleLights.kind(state);
+        if (!vanilla && kind == null) return;
         var data = get(level);
         if (!state.is(old.getBlock()) || !data.lights.containsKey(pos)) {
-            data.put(pos.immutable(), new Entry(capacity(state), WeatherLighting.soul(state))); data.setDirty();
+            long fuel = CompatibleLights.isPedestal(kind) && !CompatibleLights.isLit(level, pos, state, kind) ? 0 : capacity(state);
+            data.put(pos.immutable(), new Entry(fuel, WeatherLighting.soul(state))); data.setDirty();
         }
     }
     public static long remaining(ServerLevel level, BlockPos pos) {
@@ -85,10 +90,11 @@ public final class LightFuel extends SavedData {
             var pos = entry.getKey();
             if (!level.hasChunkAt(pos)) continue;
             var state = level.getBlockState(pos);
-            if (!WeatherLighting.supported(state.getBlock())) { data.forget(pos); changed = true; continue; }
-            if (entry.getValue().soul || !state.getValue(BlockStateProperties.LIT)) continue;
+            var compatible = CompatibleLights.kind(state);
+            if (compatible == null && !WeatherLighting.supported(state.getBlock())) { data.forget(pos); changed = true; continue; }
+            if (entry.getValue().soul || !CompatibleLights.isLit(level, pos, state, compatible)) continue;
             entry.getValue().remaining = Math.max(0, entry.getValue().remaining - 20); changed = true;
-            if (entry.getValue().remaining == 0) level.setBlockAndUpdate(pos, state.setValue(BlockStateProperties.LIT, false));
+            if (entry.getValue().remaining == 0) CompatibleLights.extinguish(level, pos, state, compatible);
         }
         if (changed) data.setDirty();
     }
@@ -112,7 +118,10 @@ public final class LightFuel extends SavedData {
         }
         return false;
     }
+    private static boolean supports(BlockState state) {
+        return WeatherLighting.supported(state.getBlock()) || CompatibleLights.kind(state) != null;
+    }
     public static void discover(ServerLevel level, BlockPos pos, BlockState state) {
-        if (WeatherLighting.supported(state.getBlock()) && !get(level).lights.containsKey(pos)) placed(level, pos, state, Blocks.AIR.defaultBlockState());
+        if (supports(state) && !get(level).lights.containsKey(pos)) placed(level, pos, state, Blocks.AIR.defaultBlockState());
     }
 }

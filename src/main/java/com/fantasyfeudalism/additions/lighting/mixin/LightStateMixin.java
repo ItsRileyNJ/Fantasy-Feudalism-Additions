@@ -1,12 +1,13 @@
 package com.fantasyfeudalism.additions.lighting.mixin;
 
+import com.fantasyfeudalism.additions.lighting.CompatibleLights;
+import com.fantasyfeudalism.additions.lighting.LightFuel;
 import com.fantasyfeudalism.additions.lighting.WeatherLighting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.*;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.material.*;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.*;
@@ -16,12 +17,12 @@ abstract class LightStateMixin {
     @Inject(method = "getLightEmission()I", at = @At("HEAD"), cancellable = true)
     private void feudalAdditions$unlit(CallbackInfoReturnable<Integer> result) {
         BlockState state = (BlockState) (Object) this;
-        if (WeatherLighting.supported(state.getBlock()) && !state.getValue(BlockStateProperties.LIT)) result.setReturnValue(0);
+        if (CompatibleLights.unlit(state)) result.setReturnValue(0);
     }
     @Inject(method = "onPlace", at = @At("TAIL"))
     private void feudalAdditions$schedule(Level level, BlockPos pos, BlockState oldState, boolean moving, CallbackInfo ci) {
         if (level instanceof ServerLevel server) {
-            com.fantasyfeudalism.additions.lighting.LightFuel.placed(server, pos, (BlockState)(Object)this, oldState);
+            LightFuel.placed(server, pos, (BlockState)(Object)this, oldState);
             WeatherLighting.schedule(server, pos, (BlockState)(Object)this);
         }
     }

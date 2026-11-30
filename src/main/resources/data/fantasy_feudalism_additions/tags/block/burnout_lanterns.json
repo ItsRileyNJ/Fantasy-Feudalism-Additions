@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "suppsquared:copper_lantern", "required": false},
+    {"id": "suppsquared:crimson_lantern", "required": false}
+  ]
+}

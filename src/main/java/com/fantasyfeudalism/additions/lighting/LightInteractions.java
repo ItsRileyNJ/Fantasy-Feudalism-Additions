@@ -15,7 +15,12 @@ public final class LightInteractions {
         var pos = event.getPos();
         var state = level.getBlockState(pos);
         var player = event.getEntity();
-        if (!WeatherLighting.supported(state.getBlock()) || !player.mayUseItemAt(pos, event.getFace(), event.getItemStack())) return;
+        if (player.isSpectator() || !player.mayUseItemAt(pos, event.getFace(), event.getItemStack())) return;
+        if (!WeatherLighting.supported(state.getBlock())) {
+            var kind = CompatibleLights.kind(state);
+            if (kind != null && level.mayInteract(player, pos)) CompatibleLights.interact(event, state, kind);
+            return;
+        }
         boolean lantern = state.is(Blocks.LANTERN) || state.is(Blocks.SOUL_LANTERN);
         boolean oil = !player.isShiftKeyDown() && state.is(Blocks.LANTERN) && GlowOil.isOil(event.getItemStack());
         boolean relight = (WeatherLighting.torch(state)||state.is(Blocks.SOUL_TORCH)||state.is(Blocks.SOUL_WALL_TORCH)) && event.getItemStack().is(Items.FLINT_AND_STEEL);

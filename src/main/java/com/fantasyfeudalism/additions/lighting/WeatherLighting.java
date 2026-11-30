@@ -58,7 +58,11 @@ public final class WeatherLighting {
         // Chunk load events may run on a worker; all world mutations stay on the server thread.
         level.getServer().execute(() -> {
             if (!level.hasChunk(chunk.getPos().x, chunk.getPos().z)) return;
-            chunk.findBlockLightSources((pos, state) -> { LightFuel.discover(level, pos, state); schedule(level, pos, state); });
+            chunk.findBlockLightSources((pos, state) -> {
+                LightFuel.discover(level, pos, state);
+                CompatibleLights.discoverFireBase(level, pos, state);
+                schedule(level, pos, state);
+            });
         });
     }
     private WeatherLighting() {}
