@@ -91,6 +91,27 @@ public final class ClientSmoke {
                 var off=new ItemStack(Items.LANTERN);LightItemFuel.set(off,100,false);check(itemLight(off)==0,"Switched-off lantern produces no dynamic light");
                 var empty=new ItemStack(Items.TORCH);LightItemFuel.set(empty,0,false);check(itemLight(empty)==0,"Burned-out torch produces no dynamic light");
                 check(itemLight(new ItemStack(Items.SOUL_LANTERN))==10,"Soul lantern retains vanilla brightness");
+                var modelManager = client.getModelManager();
+                var itemRenderer = client.getItemRenderer();
+                for (var item : List.of(Items.TORCH, Items.SOUL_TORCH, Items.LANTERN, Items.SOUL_LANTERN)) {
+                    var stack = new ItemStack(item);
+                    var unlitLocation = item == Items.LANTERN || item == Items.SOUL_LANTERN
+                        ? com.fantasyfeudalism.additions.client.ClientSetup.UNLIT_LANTERN_MODEL
+                        : com.fantasyfeudalism.additions.client.ClientSetup.UNLIT_TORCH_MODEL;
+                    var unlitModel = modelManager.getModel(unlitLocation);
+                    check(unlitModel != modelManager.getMissingModel(), "Unlit model is baked for " + item);
+                    check(itemRenderer.getModel(stack, client.level, client.player, 0) != unlitModel,
+                        "Lit item uses its normal model: " + item);
+                    LightItemFuel.setStage(stack, 2, false);
+                    check(itemRenderer.getModel(stack, client.level, client.player, 0) == unlitModel,
+                        "Extinguished held item uses its unlit model: " + item);
+                    LightItemFuel.setStage(stack, 0, false);
+                    check(itemRenderer.getModel(stack, client.level, client.player, 0) == unlitModel,
+                        "Burned-out held item uses its unlit model: " + item);
+                    LightItemFuel.setStage(stack, 3, true);
+                    check(itemRenderer.getModel(stack, client.level, client.player, 0) != unlitModel,
+                        "Relit held item returns to its normal model: " + item);
+                }
                 client.getSingleplayerServer().execute(()->{
                     var server=client.getSingleplayerServer();var player=server.getPlayerList().getPlayer(client.player.getUUID());var level=player.serverLevel();
                     player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);player.getAbilities().flying=true;player.onUpdateAbilities();

@@ -10,6 +10,7 @@
     "TrophyNameMixin",
     "TrophyNameDistanceMixin",
     "LightHandMixin",
+    "LightItemRendererMixin",
     "DynamicLightMixin",
     "ClairvoyanceRenderMixin",
     "TrophyEffectTooltipMixin",

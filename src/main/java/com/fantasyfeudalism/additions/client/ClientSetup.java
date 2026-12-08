@@ -3,13 +3,22 @@ import com.fantasyfeudalism.additions.FeudalAdditions;
 import com.fantasyfeudalism.additions.content.*;
 import com.fantasyfeudalism.additions.mount.*;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.*;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.api.distmarker.Dist;
 @EventBusSubscriber(modid=FeudalAdditions.ID,bus=EventBusSubscriber.Bus.MOD,value=Dist.CLIENT)
 public final class ClientSetup {
+    public static final ModelResourceLocation UNLIT_LANTERN_MODEL = ModelResourceLocation.standalone(
+        ResourceLocation.fromNamespaceAndPath(FeudalAdditions.ID, "block/unlit_lantern"));
+    public static final ModelResourceLocation UNLIT_TORCH_MODEL = ModelResourceLocation.standalone(
+        ResourceLocation.fromNamespaceAndPath(FeudalAdditions.ID, "item/burnt_out_torch"));
+
     @SubscribeEvent public static void models(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event){
+        event.register(UNLIT_LANTERN_MODEL);
+        event.register(UNLIT_TORCH_MODEL);
         event.register(MountLayer.SADDLEBAG_MODEL);
         event.register(MountLayer.PACK_STORAGE_MODEL);
         event.register(MountLayer.SPYGLASS_MODEL);
