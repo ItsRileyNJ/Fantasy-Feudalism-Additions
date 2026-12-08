@@ -1,6 +1,6 @@
 # Fantasy Feudalism Additions
 
-Minecraft **1.21.1**, NeoForge **21.1.262**, Java **21**. Install the Items JAR on both client and server. Replace previous Items builds rather than installing two versions. Some items still use placeholder textures and models. See [controls](docs/controls.md) and [validation](docs/validation.md).
+Minecraft **1.21.1**, NeoForge **21.1.268**, Java **21**. Install the Items JAR on both client and server. Replace previous Items builds rather than installing two versions. Some items still use placeholder textures and models. See [controls](docs/controls.md) and [validation](docs/validation.md).
 
 ## Included systems
 

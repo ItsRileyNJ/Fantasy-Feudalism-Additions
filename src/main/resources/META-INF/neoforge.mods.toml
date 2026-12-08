@@ -9,7 +9,7 @@ description="Medieval and fantasy equipment for the Fantasy Feudalism mod series
 [[dependencies.fantasy_feudalism_additions]]
 modId="neoforge"
 type="required"
-versionRange="[21.1.262,21.2)"
+versionRange="[21.1.268,21.2)"
 ordering="NONE"
 side="BOTH"
 [[dependencies.fantasy_feudalism_additions]]

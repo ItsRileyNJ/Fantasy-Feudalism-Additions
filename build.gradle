@@ -21,7 +21,7 @@ configurations {
     gameTestRuntimeOnly.extendsFrom runtimeOnly
 }
 neoForge {
-    version = '21.1.262'
+    version = '21.1.268'
     addModdingDependenciesTo sourceSets.gameTest
     runs {
         client {
